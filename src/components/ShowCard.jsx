@@ -157,6 +157,8 @@ function ShowCard({
           onError={handleImgError}
         />
 
+        <span className="card-genre-badge">{show.genre}</span>
+
         {isPreviewActive && (
           <div className="card-hover-preview" aria-hidden="true">
             {!embedUnavailable && previewSrc ? (
@@ -271,6 +273,21 @@ function ShowCard({
           </div>
         )}
       </div>
+
+      {variant === 'poster' && (
+        <div className="show-card-footer">
+          <h3 className="show-card-title">{show.title}</h3>
+          <div className="show-card-meta">
+            <span className="show-card-year">{show.year}</span>
+            <span className="show-card-rating">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+              </svg>
+              <span>{show.rating.toFixed(1)}</span>
+            </span>
+          </div>
+        </div>
+      )}
 
       {variant === 'movie' && (
         <div className="show-card-footer">

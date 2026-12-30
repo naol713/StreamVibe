@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
 import { shows, defaultMyListIds } from './data/shows';
-import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
 import Hero from './components/Hero';
 import ShowRow from './components/ShowRow';
@@ -28,7 +27,6 @@ function App() {
   const [heroIndex, setHeroIndex] = useState(0);
   const [trendingType, setTrendingType] = useState('movie');
   const [popularType, setPopularType] = useState('movie');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem('streamvibe_theme') || 'dark';
@@ -284,17 +282,12 @@ function App() {
 
   return (
     <div className="app-shell">
-      <Sidebar
-        currentPage={selectedShow ? previousPage : currentPage}
-        onNavigate={handleNavigate}
-        userName={settings.userName}
-        myListCount={myList.length}
-        isOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
-      />
-
       <div className="app-main">
         <TopBar
+          currentPage={selectedShow ? previousPage : currentPage}
+          onNavigate={handleNavigate}
+          userName={settings.userName}
+          myListCount={myList.length}
           searchQuery={searchQuery}
           onSearchChange={handleSearchChange}
           onSearchFocus={handleSearchFocus}
@@ -302,7 +295,6 @@ function App() {
           theme={theme}
           onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
           isOverHero={isOverHero}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
           onSelectNotificationShow={handleSelectNotificationShow}
         />
 

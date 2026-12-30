@@ -25,7 +25,18 @@ const INITIAL_NOTIFICATIONS = [
   }
 ];
 
+const NAV_ITEMS = [
+  { id: 'home', label: 'Home' },
+  { id: 'movies', label: 'Movies' },
+  { id: 'tvshows', label: 'TV Shows' },
+  { id: 'mylist', label: 'My List' }
+];
+
 function TopBar({
+  currentPage,
+  onNavigate,
+  userName = 'Naol',
+  myListCount = 0,
   searchQuery,
   onSearchChange,
   onSearchFocus,
@@ -33,20 +44,26 @@ function TopBar({
   theme,
   onToggleTheme,
   isOverHero,
-  onOpenMobileMenu,
   onSelectNotificationShow
 }) {
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const notifRef = useRef(null);
+  const profileRef = useRef(null);
   const inputRef = useRef(null);
 
   const unreadCount = notifications.filter((n) => n.unread).length;
+  const initial = (userName || 'N').trim().charAt(0).toUpperCase();
 
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (notifRef.current && !notifRef.current.contains(e.target)) {
         setNotifOpen(false);
+      }
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setProfileOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -67,21 +84,83 @@ function TopBar({
     }
   };
 
+  const handleNavClick = (id) => {
+    onNavigate(id);
+    setMobileNavOpen(false);
+    setProfileOpen(false);
+  };
+
   return (
     <header className={`topbar ${isOverHero ? 'topbar-overlay' : 'topbar-solid'}`}>
       <div className="topbar-left">
         <button
           type="button"
           className="mobile-menu-btn"
-          onClick={onOpenMobileMenu}
-          aria-label="Open navigation menu"
+          onClick={() => setMobileNavOpen((prev) => !prev)}
+          aria-expanded={mobileNavOpen}
+          aria-label="Toggle navigation menu"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <line x1="3" y1="6" x2="21" y2="6" />
-            <line x1="3" y1="12" x2="21" y2="12" />
-            <line x1="3" y1="18" x2="21" y2="18" />
+            {mobileNavOpen ? (
+              <>
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </>
+            ) : (
+              <>
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </>
+            )}
           </svg>
         </button>
+
+        <button
+          type="button"
+          className="topbar-logo"
+          onClick={() => handleNavClick('home')}
+          title="StreamVibe Home"
+        >
+          <span className="logo-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" fill="none">
+              <defs>
+                <linearGradient id="svTopLogoGrad" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#ff2d3a" />
+                  <stop offset="100%" stopColor="#b80612" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M5 4.8C5 3.1 6.9 2.1 8.4 3L23.6 12.2C25 13 25 15 23.6 15.8L8.4 25C6.9 25.9 5 24.9 5 23.2V4.8Z"
+                fill="url(#svTopLogoGrad)"
+              />
+            </svg>
+          </span>
+          <span className="topbar-wordmark">
+            <span className="logo-stream">Stream</span>
+            <span className="logo-vibe">Vibe</span>
+          </span>
+        </button>
+
+        <nav className="topbar-nav" aria-label="Main navigation">
+          {NAV_ITEMS.map((item) => {
+            const isActive = currentPage === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`topbar-nav-link ${isActive ? 'active' : ''}`}
+                onClick={() => handleNavClick(item.id)}
+                aria-current={isActive ? 'page' : undefined}
+              >
+                <span>{item.label}</span>
+                {item.id === 'mylist' && myListCount > 0 && (
+                  <span className="topbar-nav-count">{myListCount}</span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
       </div>
 
       <div className="topbar-search-wrap">
@@ -216,7 +295,69 @@ function TopBar({
             </svg>
           )}
         </button>
+
+        <div className="topbar-profile-wrap" ref={profileRef}>
+          <button
+            type="button"
+            className="topbar-profile-btn"
+            onClick={() => setProfileOpen((prev) => !prev)}
+            aria-expanded={profileOpen}
+            title={userName}
+          >
+            <span className="profile-avatar">{initial}</span>
+            <span className="topbar-profile-name">{userName}</span>
+          </button>
+
+          {profileOpen && (
+            <div className="topbar-profile-popover">
+              <div className="profile-popover-header">
+                <span className="profile-avatar-sm">{initial}</span>
+                <div>
+                  <div className="profile-popover-name">{userName}</div>
+                  <div className="profile-popover-plan">Premium Ultra HD</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="profile-popover-item"
+                onClick={() => handleNavClick('mylist')}
+              >
+                <span>My List</span>
+                <span className="profile-badge">{myListCount}</span>
+              </button>
+              <button
+                type="button"
+                className="profile-popover-item"
+                onClick={() => handleNavClick('settings')}
+              >
+                <span>Account Settings</span>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
+
+      {mobileNavOpen && (
+        <nav className="mobile-dropdown-nav" aria-label="Mobile navigation">
+          {NAV_ITEMS.map((item) => {
+            const isActive = currentPage === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`mobile-dropdown-link ${isActive ? 'active' : ''}`}
+                onClick={() => handleNavClick(item.id)}
+                aria-current={isActive ? 'page' : undefined}
+              >
+                <span>{item.label}</span>
+                {item.id === 'mylist' && myListCount > 0 && (
+                  <span className="topbar-nav-count">{myListCount}</span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      )}
     </header>
   );
 }
