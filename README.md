@@ -1,35 +1,45 @@
-# StreamVibe - Interactive Media & Video Streaming Hub
+# StreamVibe
 
-A modern movie and TV show catalogue website inspired by Netflix, built as a Week 1 project for the SkillMe React Frontend Internship.
+A modern movie and TV show catalogue website with a sleek, Netflix-inspired dark theme. Built with React and Vite.
+
+![StreamVibe Screenshot](https://via.placeholder.com/800x400/0a0a0a/e50914?text=StreamVibe)
 
 ## Overview
 
-StreamVibe is a polished, responsive streaming platform featuring:
-- Modern dark-themed UI design
-- Cinematic hero section with playable video
+StreamVibe is a responsive streaming platform showcase featuring:
+- Cinematic hero section with video player
 - Horizontally scrollable show rows
-- Responsive design for desktop, tablet, and mobile
+- Show cards with posters, ratings, and metadata
+- Fully responsive design for all screen sizes
+- Smooth hover animations and transitions
 
-## Technologies Used
+## Tech Stack
 
-- **React** - UI library for building component-based interfaces
-- **Vite** - Fast build tool and development server
+- **React 18** - UI component library
+- **Vite** - Build tool and dev server
 - **JavaScript (JSX)** - Component syntax
-- **CSS** - Custom styling with CSS variables
+- **CSS3** - Custom styling with CSS variables
 
 ## Features
 
-- Navigation bar with logo and links
-- Featured hero section with sample video player
-- Show cards with poster images, titles, year, and ratings
-- Multiple show rows: Trending Now, Popular Movies, Comedy
-- Responsive layout for all screen sizes
-- Smooth hover animations on show cards
+- Modern dark-themed interface
+- Featured show hero section with video playback
+- Trending, Popular Movies, and Comedy show rows
+- Fallback handling for missing images
+- Mobile-first responsive design
 
-## Installation
+## Getting Started
+
+### Prerequisites
+
+- Node.js 18+ installed
+- npm or yarn
+
+### Installation
 
 ```bash
-# Navigate to project directory
+# Clone the repository
+git clone https://github.com/yourusername/streamvibe.git
 cd streamvibe
 
 # Install dependencies
@@ -42,65 +52,83 @@ npm run dev
 npm run build
 ```
 
-## Running Locally
-
-1. Run `npm install` to install all dependencies
-2. Run `npm run dev` to start the development server
-3. Open the URL shown (usually http://localhost:5173)
+The app will be available at `http://localhost:5173`
 
 ## Project Structure
 
 ```
 streamvibe/
 ├── public/
-│   └── hero-trailer.mp4      # Sample video for hero section
+│   └── hero-trailer.mp4       # Sample video file
 ├── src/
 │   ├── components/
-│   │   ├── Navbar.jsx        # Navigation component
-│   │   ├── Hero.jsx          # Featured show section
-│   │   ├── ShowCard.jsx      # Individual show card
-│   │   └── ShowRow.jsx       # Horizontal show row container
+│   │   ├── Navbar.jsx         # Navigation bar
+│   │   ├── Hero.jsx           # Hero section
+│   │   ├── ShowCard.jsx       # Show card component
+│   │   └── ShowRow.jsx        # Horizontal show row
 │   ├── data/
-│   │   └── shows.js          # Show catalogue data
-│   ├── App.jsx               # Main app component
-│   ├── App.css               # App-specific styles
-│   ├── index.css             # Global styles
-│   └── main.jsx              # App entry point
+│   │   └── shows.js           # Show catalogue data
+│   ├── App.jsx                # Main app component
+│   ├── App.css                # Component styles
+│   ├── index.css              # Global styles
+│   └── main.jsx               # Entry point
 ├── index.html
 ├── package.json
 ├── vite.config.js
 └── README.md
 ```
 
-## Important Notes
+## Configuration
 
 ### Hero Video
-The hero section requires a video file at `public/hero-trailer.mp4`. If the video doesn't play:
-1. Download a free sample video (e.g., from Pexels, Mixkit, or Pixabay)
-2. Save it as `hero-trailer.mp4` in the `public/` folder
-3. The video must be in MP4 format with H.264 codec
 
-### Image Loading
-Show posters use TMDB image URLs. If images don't load:
-- Images load from The Movie Database (TMDB) CDN
-- Fallback placeholder images are shown on error
-- Requires internet connection for images
+The hero section plays a video from `public/hero-trailer.mp4`. To use your own video:
+1. Add an MP4 file to `public/hero-trailer.mp4`
+2. Recommended: H.264 codec, under 10MB
 
-## Week 1 Scope
+### Show Data
 
-This project implements only Week 1 requirements:
-- ✅ Static catalogue layout
-- ✅ Component-based architecture
-- ✅ Props-based data flow
-- ✅ CSS styling and responsive design
+Edit `src/data/shows.js` to modify the catalogue:
+```javascript
+{
+  id: 1,
+  title: "Show Title",
+  genre: "Genre",
+  year: 2024,
+  rating: 8.5,
+  poster: "https://example.com/poster.jpg"
+}
+```
 
-Future weeks will add:
-- Interactive filtering and search
-- React state management
-- Show detail modals
-- API integration
-- Watchlist functionality
+## Customization
+
+### Colors
+
+Edit CSS variables in `src/index.css`:
+```css
+:root {
+  --accent: #e50914;
+  --bg-primary: #0a0a0a;
+  --bg-secondary: #141414;
+}
+```
+
+### Styles
+
+All component styles are in `src/App.css`.
+
+## Building for Production
+
+```bash
+npm run build
+```
+
+Output will be in the `dist/` folder, ready for deployment.
 
 ## License
 
-This is an educational project for the SkillMe React Internship program.
+MIT License - feel free to use this project for learning or as a starting point for your own projects.
+
+## Credits
+
+- Movie data and images from [The Movie Database (TMDB)](https://www.themoviedb.org/)
