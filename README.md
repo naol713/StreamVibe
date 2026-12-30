@@ -12,7 +12,6 @@ A Netflix-inspired movie and TV show streaming catalogue built with **React 18**
 - Reusable horizontal scrolling **`ShowRow`** component reused across **Trending Now** and **Popular Movies / TV Shows**
 - Reusable **`ShowCard`** component displaying poster, title, year, rating, hover enlargement with genre badge, and trailer hover preview
 - 40 movies and TV shows stored in `src/data/shows.js` with TMDB poster/backdrop artwork
-- Additional pages built ahead of schedule: `Movies`, `TV Shows`, `My List` (`localStorage`), `Search` with filters, `MovieDetails`, `Settings`, and Dark/Light theme toggle
 
 ## Tech Stack
 
