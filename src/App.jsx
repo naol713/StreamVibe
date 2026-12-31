@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
-import { shows, defaultMyListIds } from './data/shows';
+import { shows, allGenres, defaultMyListIds } from './data/shows';
 import TopBar from './components/TopBar';
 import Hero from './components/Hero';
 import ShowRow from './components/ShowRow';
+import ShowModal from './components/ShowModal';
 import MoviesPage from './components/MoviesPage';
 import TVShowsPage from './components/TVShowsPage';
 import MyListPage from './components/MyListPage';
@@ -11,6 +12,13 @@ import Search from './components/Search';
 import SettingsPage from './components/SettingsPage';
 import VideoPlayer from './components/VideoPlayer';
 import './App.css';
+
+const HOME_GENRES = allGenres.map((genre) => (genre === 'All Genres' ? 'All' : genre));
+
+function matchesGenre(show, genre) {
+  if (!genre || genre === 'All') return true;
+  return show.genre === genre || (Array.isArray(show.genres) && show.genres.includes(genre));
+}
 
 const DEFAULT_SETTINGS = {
   userName: 'Naol',
@@ -21,7 +29,9 @@ const DEFAULT_SETTINGS = {
 function App() {
   const [currentPage, setCurrentPage] = useState('home');
   const [previousPage, setPreviousPage] = useState('home');
+  const [selectedGenre, setSelectedGenre] = useState('All');
   const [selectedShow, setSelectedShow] = useState(null);
+  const [detailsPageShow, setDetailsPageShow] = useState(null);
   const [playingShow, setPlayingShow] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [heroIndex, setHeroIndex] = useState(0);
@@ -41,26 +51,33 @@ function App() {
     }
   });
 
-  const [myList, setMyList] = useState(() => {
+  // Store only unique show IDs in watchlist state; derive full show objects below
+  const [watchlist, setWatchlist] = useState(() => {
     try {
       const saved = localStorage.getItem('streamvibe_mylist');
       if (saved !== null) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          return parsed
-            .map((item) => shows.find((s) => s.id === (typeof item === 'number' ? item : item?.id)))
-            .filter(Boolean);
+          const ids = parsed
+            .map((item) => (typeof item === 'number' ? item : item?.id))
+            .filter((id) => typeof id === 'number' && shows.some((s) => s.id === id));
+          return [...new Set(ids)];
         }
       }
-      return shows.filter((s) => defaultMyListIds.includes(s.id));
+      return [...new Set(defaultMyListIds)];
     } catch {
-      return shows.filter((s) => defaultMyListIds.includes(s.id));
+      return [...new Set(defaultMyListIds)];
     }
   });
 
+  const myList = useMemo(
+    () => watchlist.map((id) => shows.find((s) => s.id === id)).filter(Boolean),
+    [watchlist]
+  );
+
   useEffect(() => {
-    localStorage.setItem('streamvibe_mylist', JSON.stringify(myList));
-  }, [myList]);
+    localStorage.setItem('streamvibe_mylist', JSON.stringify(watchlist));
+  }, [watchlist]);
 
   useEffect(() => {
     localStorage.setItem('streamvibe_theme', theme);
@@ -73,42 +90,48 @@ function App() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [currentPage, selectedShow?.id]);
+  }, [currentPage, detailsPageShow?.id]);
 
   const featuredShows = useMemo(() => shows.filter((s) => s.featured), []);
   const trendingShows = useMemo(() => {
-    if (trendingType === 'tv') {
-      return shows.filter((s) => s.type === 'tv' && s.trending);
-    }
-    return shows.filter((s) => s.type === 'movie' && s.trending);
-  }, [trendingType]);
+    const base =
+      trendingType === 'tv'
+        ? shows.filter((s) => s.type === 'tv' && s.trending)
+        : shows.filter((s) => s.type === 'movie' && s.trending);
+    return base.filter((s) => matchesGenre(s, selectedGenre));
+  }, [trendingType, selectedGenre]);
 
   const popularShows = useMemo(() => {
-    if (popularType === 'tv') {
-      return shows
-        .filter((s) => s.type === 'tv')
-        .sort((a, b) => Number(a.trending) - Number(b.trending) || b.rating - a.rating);
-    }
-    return shows.filter((s) => s.type === 'movie' && s.popularMovie);
-  }, [popularType]);
+    const base =
+      popularType === 'tv'
+        ? shows
+            .filter((s) => s.type === 'tv')
+            .sort((a, b) => Number(a.trending) - Number(b.trending) || b.rating - a.rating)
+        : shows.filter((s) => s.type === 'movie' && s.popularMovie);
+    return base.filter((s) => matchesGenre(s, selectedGenre));
+  }, [popularType, selectedGenre]);
+
+  const filteredGenreShows = useMemo(() => {
+    if (selectedGenre === 'All') return [];
+    return shows.filter((s) => matchesGenre(s, selectedGenre));
+  }, [selectedGenre]);
 
   const toggleMyList = (showId) => {
-    setMyList((prev) => {
-      const exists = prev.some((item) => item.id === showId);
-      if (exists) {
-        return prev.filter((item) => item.id !== showId);
+    setWatchlist((prev) => {
+      if (prev.includes(showId)) {
+        return prev.filter((id) => id !== showId);
       }
-      const found = shows.find((s) => s.id === showId);
-      return found ? [found, ...prev] : prev;
+      return shows.some((s) => s.id === showId) ? [showId, ...prev] : prev;
     });
   };
 
   const resetMyList = () => {
-    setMyList(shows.filter((s) => defaultMyListIds.includes(s.id)));
+    setWatchlist([...new Set(defaultMyListIds)]);
   };
 
   const handleNavigate = (page) => {
     setSelectedShow(null);
+    setDetailsPageShow(null);
     setCurrentPage(page);
     if (page !== 'search') {
       setSearchQuery('');
@@ -116,21 +139,31 @@ function App() {
     window.scrollTo(0, 0);
   };
 
-  const handleOpenDetails = (show) => {
-    if (!selectedShow) {
-      setPreviousPage(currentPage);
-    }
+  const handleOpenModal = (show) => {
     setSelectedShow(show);
   };
 
-  const handleBackFromDetails = () => {
+  const handleCloseModal = () => {
     setSelectedShow(null);
+  };
+
+  const handleOpenFullDetails = (show) => {
+    setSelectedShow(null);
+    if (!detailsPageShow) {
+      setPreviousPage(currentPage);
+    }
+    setDetailsPageShow(show);
+  };
+
+  const handleBackFromDetails = () => {
+    setDetailsPageShow(null);
     setCurrentPage(previousPage || 'home');
   };
 
   const handleSearchChange = (value) => {
     setSearchQuery(value);
     setSelectedShow(null);
+    setDetailsPageShow(null);
     if (currentPage !== 'search') {
       setPreviousPage(currentPage);
       setCurrentPage('search');
@@ -140,6 +173,7 @@ function App() {
   const handleSearchFocus = () => {
     if (currentPage !== 'search' && searchQuery.trim()) {
       setSelectedShow(null);
+      setDetailsPageShow(null);
       setCurrentPage('search');
     }
   };
@@ -151,23 +185,23 @@ function App() {
   const handleSelectNotificationShow = (showId) => {
     const found = shows.find((s) => s.id === showId);
     if (found) {
-      handleOpenDetails(found);
+      handleOpenFullDetails(found);
     }
   };
 
-  const isOverHero = Boolean(selectedShow) || currentPage === 'home';
+  const isOverHero = Boolean(detailsPageShow) || currentPage === 'home';
 
   const renderMainContent = () => {
-    if (selectedShow) {
+    if (detailsPageShow) {
       return (
         <MovieDetails
-          show={selectedShow}
+          show={detailsPageShow}
           allShows={shows}
           onBack={handleBackFromDetails}
           onPlay={setPlayingShow}
           onToggleList={toggleMyList}
-          isAdded={myList.some((item) => item.id === selectedShow.id)}
-          onSelectShow={setSelectedShow}
+          isAdded={watchlist.includes(detailsPageShow.id)}
+          onSelectShow={setDetailsPageShow}
           myList={myList}
           isBackgroundPaused={Boolean(playingShow)}
         />
@@ -184,16 +218,70 @@ function App() {
               onSelectIndex={setHeroIndex}
               onPlay={setPlayingShow}
               onToggleList={toggleMyList}
-              onOpenDetails={handleOpenDetails}
+              onOpenDetails={handleOpenFullDetails}
               myList={myList}
               autoPlayCarousel={settings.autoPlayCarousel}
               isBackgroundPaused={Boolean(playingShow)}
             />
             <div className="home-rows">
+              <div className="home-genre-bar" role="tablist" aria-label="Filter shows by genre">
+                {HOME_GENRES.map((genre) => (
+                  <button
+                    key={genre}
+                    type="button"
+                    role="tab"
+                    aria-selected={selectedGenre === genre}
+                    className={`genre-pill ${selectedGenre === genre ? 'active' : ''}`}
+                    onClick={() => setSelectedGenre(genre)}
+                  >
+                    {genre}
+                  </button>
+                ))}
+              </div>
+
+              {myList.length > 0 ? (
+                <ShowRow
+                  title="My Watchlist"
+                  shows={myList}
+                  onShowClick={handleOpenModal}
+                  onPlay={setPlayingShow}
+                  onToggleList={toggleMyList}
+                  myList={myList}
+                  onSeeAll={() => handleNavigate('mylist')}
+                  variant="poster"
+                />
+              ) : (
+                <section className="show-row">
+                  <div className="show-row-header">
+                    <div className="show-row-heading-left">
+                      <div className="show-row-title-wrap">
+                        <span className="show-row-accent" aria-hidden="true" />
+                        <h2 className="show-row-title">My Watchlist</h2>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="watchlist-empty-banner">
+                    <p>Your watchlist is empty. Click &ldquo;Add to Watchlist&rdquo; on any show to save it here.</p>
+                  </div>
+                </section>
+              )}
+
+              {selectedGenre !== 'All' && (
+                <ShowRow
+                  title={`${selectedGenre} Picks`}
+                  shows={filteredGenreShows}
+                  onShowClick={handleOpenModal}
+                  onPlay={setPlayingShow}
+                  onToggleList={toggleMyList}
+                  myList={myList}
+                  variant="poster"
+                />
+              )}
+
               <ShowRow
                 title="Trending Now"
                 shows={trendingShows}
-                onShowClick={handleOpenDetails}
+                onShowClick={handleOpenModal}
                 onPlay={setPlayingShow}
                 onToggleList={toggleMyList}
                 myList={myList}
@@ -205,7 +293,7 @@ function App() {
               <ShowRow
                 title={popularType === 'tv' ? 'Popular TV Shows' : 'Popular Movies'}
                 shows={popularShows}
-                onShowClick={handleOpenDetails}
+                onShowClick={handleOpenModal}
                 onPlay={setPlayingShow}
                 onToggleList={toggleMyList}
                 myList={myList}
@@ -214,6 +302,16 @@ function App() {
                 onSeeAll={() => handleNavigate(popularType === 'tv' ? 'tvshows' : 'movies')}
                 variant="poster"
               />
+
+              {selectedGenre !== 'All' &&
+                filteredGenreShows.length === 0 &&
+                trendingShows.length === 0 &&
+                popularShows.length === 0 && (
+                  <div className="empty-state">
+                    <h2>No shows found in {selectedGenre}</h2>
+                    <p>Try selecting another genre filter above</p>
+                  </div>
+                )}
             </div>
           </div>
         );
@@ -222,7 +320,7 @@ function App() {
         return (
           <MoviesPage
             shows={shows}
-            onShowClick={handleOpenDetails}
+            onShowClick={handleOpenModal}
             onPlay={setPlayingShow}
             onToggleList={toggleMyList}
             myList={myList}
@@ -233,7 +331,7 @@ function App() {
         return (
           <TVShowsPage
             shows={shows}
-            onShowClick={handleOpenDetails}
+            onShowClick={handleOpenModal}
             onPlay={setPlayingShow}
             onToggleList={toggleMyList}
             myList={myList}
@@ -244,7 +342,7 @@ function App() {
         return (
           <MyListPage
             myList={myList}
-            onShowClick={handleOpenDetails}
+            onShowClick={handleOpenModal}
             onPlay={setPlayingShow}
             onToggleList={toggleMyList}
             onBrowse={() => handleNavigate('home')}
@@ -256,7 +354,7 @@ function App() {
           <Search
             shows={shows}
             searchQuery={searchQuery}
-            onShowClick={handleOpenDetails}
+            onShowClick={handleOpenModal}
             onPlay={setPlayingShow}
             onToggleList={toggleMyList}
             myList={myList}
@@ -284,10 +382,10 @@ function App() {
     <div className="app-shell">
       <div className="app-main">
         <TopBar
-          currentPage={selectedShow ? previousPage : currentPage}
+          currentPage={detailsPageShow ? previousPage : currentPage}
           onNavigate={handleNavigate}
           userName={settings.userName}
-          myListCount={myList.length}
+          myListCount={watchlist.length}
           searchQuery={searchQuery}
           onSearchChange={handleSearchChange}
           onSearchFocus={handleSearchFocus}
@@ -300,6 +398,18 @@ function App() {
 
         <main className="main-content">{renderMainContent()}</main>
       </div>
+
+      {selectedShow && (
+        <ShowModal
+          show={selectedShow}
+          onClose={handleCloseModal}
+          onPlay={setPlayingShow}
+          onToggleList={toggleMyList}
+          isAdded={watchlist.includes(selectedShow.id)}
+          onOpenFullDetails={handleOpenFullDetails}
+          isDisabled={Boolean(playingShow)}
+        />
+      )}
 
       {playingShow && (
         <VideoPlayer

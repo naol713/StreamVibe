@@ -15,14 +15,15 @@ function VideoPlayer({ show, quality = '4K Ultra HD', onClose }) {
   }, [show?.id, show?.embedBlocked, show?.useLocalVideo]);
 
   useEffect(() => {
+    const videoEl = localVideoRef.current;
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
-      if (localVideoRef.current) {
-        localVideoRef.current.pause();
+      if (videoEl) {
+        videoEl.pause();
       }
     };
   }, [onClose]);

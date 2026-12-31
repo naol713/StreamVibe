@@ -255,8 +255,8 @@ function ShowCard({
                 type="button"
                 className={`card-overlay-add ${isAdded ? 'added' : ''}`}
                 onClick={handleToggleList}
-                title={isAdded ? 'Remove from My List' : 'Add to My List'}
-                aria-label={isAdded ? `Remove ${show.title}` : `Add ${show.title}`}
+                title={isAdded ? 'Remove from Watchlist' : 'Add to Watchlist'}
+                aria-label={isAdded ? `Remove ${show.title} from Watchlist` : `Add ${show.title} to Watchlist`}
               >
                 {isAdded ? (
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -268,6 +268,7 @@ function ShowCard({
                     <line x1="5" y1="12" x2="19" y2="12" />
                   </svg>
                 )}
+                <span>{isAdded ? 'Remove' : 'Add'}</span>
               </button>
             )}
           </div>

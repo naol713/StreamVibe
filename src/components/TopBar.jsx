@@ -154,7 +154,7 @@ function TopBar({
                 aria-current={isActive ? 'page' : undefined}
               >
                 <span>{item.label}</span>
-                {item.id === 'mylist' && myListCount > 0 && (
+                {item.id === 'mylist' && (
                   <span className="topbar-nav-count">{myListCount}</span>
                 )}
               </button>
@@ -350,7 +350,7 @@ function TopBar({
                 aria-current={isActive ? 'page' : undefined}
               >
                 <span>{item.label}</span>
-                {item.id === 'mylist' && myListCount > 0 && (
+                {item.id === 'mylist' && (
                   <span className="topbar-nav-count">{myListCount}</span>
                 )}
               </button>
