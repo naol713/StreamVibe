@@ -40,6 +40,7 @@ function TopBar({
   searchQuery,
   onSearchChange,
   onSearchFocus,
+  onSearchSubmit,
   onClearSearch,
   theme,
   onToggleTheme,
@@ -50,12 +51,22 @@ function TopBar({
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const notifRef = useRef(null);
   const profileRef = useRef(null);
   const inputRef = useRef(null);
 
   const unreadCount = notifications.filter((n) => n.unread).length;
   const initial = (userName || 'N').trim().charAt(0).toUpperCase();
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 40);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -91,7 +102,11 @@ function TopBar({
   };
 
   return (
-    <header className={`topbar ${isOverHero ? 'topbar-overlay' : 'topbar-solid'}`}>
+    <header
+      className={`topbar ${isOverHero ? 'topbar-overlay' : 'topbar-solid'} ${
+        isOverHero && isScrolled ? 'topbar-scrolled' : ''
+      }`}
+    >
       <div className="topbar-left">
         <button
           type="button"
@@ -163,7 +178,16 @@ function TopBar({
         </nav>
       </div>
 
-      <div className="topbar-search-wrap">
+      <form
+        className="topbar-search-wrap"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (onSearchSubmit && searchQuery.trim()) {
+            onSearchSubmit(searchQuery.trim());
+          }
+        }}
+        role="search"
+      >
         <div className="topbar-search">
           <svg
             className="topbar-search-icon"
@@ -203,8 +227,11 @@ function TopBar({
               </svg>
             </button>
           )}
+          <button type="submit" className="topbar-search-submit">
+            Search
+          </button>
         </div>
-      </div>
+      </form>
 
       <div className="topbar-actions">
         <div className="notif-wrapper" ref={notifRef}>

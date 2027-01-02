@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { formatShowRating } from '../utils/tvmaze';
 import '../App.css';
 
 function ShowModal({
@@ -34,6 +36,7 @@ function ShowModal({
   const genres = show.genres || (show.genre ? [show.genre] : []);
   const durationOrSeasons = show.type === 'tv' ? (show.seasons || show.duration) : show.duration;
   const castList = Array.isArray(show.cast) ? show.cast.slice(0, 5) : [];
+  const ratingText = formatShowRating(show);
 
   return (
     <div
@@ -75,7 +78,7 @@ function ShowModal({
                 <svg viewBox="0 0 24 24" fill="currentColor">
                   <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
                 </svg>
-                <span>{show.rating.toFixed(1)}</span>
+                <span>{ratingText}</span>
               </span>
               {durationOrSeasons && (
                 <span className="hero-meta-pill">{durationOrSeasons}</span>
@@ -118,14 +121,24 @@ function ShowModal({
               <span>{isAdded ? 'Remove' : 'Add to Watchlist'}</span>
             </button>
 
-            {onOpenFullDetails && (
-              <button
-                type="button"
+            {show.isTvMaze ? (
+              <Link
+                to={`/show/${show.id}`}
                 className="btn btn-secondary show-modal-details-btn"
-                onClick={() => onOpenFullDetails(show)}
+                onClick={onClose}
               >
                 <span>Full Details</span>
-              </button>
+              </Link>
+            ) : (
+              onOpenFullDetails && (
+                <button
+                  type="button"
+                  className="btn btn-secondary show-modal-details-btn"
+                  onClick={() => onOpenFullDetails(show)}
+                >
+                  <span>Full Details</span>
+                </button>
+              )
             )}
           </div>
 

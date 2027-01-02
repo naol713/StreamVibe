@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { formatShowRating } from '../utils/tvmaze';
 import '../App.css';
 
 // Ensures only one card plays a hover preview across the whole page at a time
@@ -108,6 +110,8 @@ function ShowCard({
       setGlobalActivePreview(null);
     }
   };
+
+  const ratingText = formatShowRating(show);
 
   const handleCardClick = () => {
     handleMouseLeave();
@@ -234,20 +238,39 @@ function ShowCard({
                   </svg>
                 </button>
               )}
-              {onClick && (
-                <button
-                  type="button"
+              {show.isTvMaze ? (
+                <Link
+                  to={`/show/${show.id}`}
                   className="card-overlay-info"
-                  onClick={handleDetailsClick}
-                  title={`${show.title} Details`}
-                  aria-label={`View details for ${show.title}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleMouseLeave();
+                  }}
+                  title={`${show.title} Page`}
+                  aria-label={`Open page for ${show.title}`}
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                     <circle cx="12" cy="12" r="10" />
                     <line x1="12" y1="16" x2="12" y2="12" />
                     <line x1="12" y1="8" x2="12.01" y2="8" />
                   </svg>
-                </button>
+                </Link>
+              ) : (
+                onClick && (
+                  <button
+                    type="button"
+                    className="card-overlay-info"
+                    onClick={handleDetailsClick}
+                    title={`${show.title} Details`}
+                    aria-label={`View details for ${show.title}`}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" y1="16" x2="12" y2="12" />
+                      <line x1="12" y1="8" x2="12.01" y2="8" />
+                    </svg>
+                  </button>
+                )
               )}
             </div>
             {variant !== 'search' && (
@@ -284,7 +307,7 @@ function ShowCard({
               <svg viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
               </svg>
-              <span>{show.rating.toFixed(1)}</span>
+              <span>{ratingText}</span>
             </span>
           </div>
         </div>

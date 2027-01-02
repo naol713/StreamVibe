@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useMemo } from 'react';
+import { formatShowRating } from '../utils/tvmaze';
 import '../App.css';
 
 function VideoPlayer({ show, quality = '4K Ultra HD', onClose }) {
@@ -140,7 +141,7 @@ function VideoPlayer({ show, quality = '4K Ultra HD', onClose }) {
                     : show.description}
                 </p>
                 <span className="video-fallback-meta">
-                  {show.year} • {show.type === 'tv' ? show.seasons : show.duration} • ★ {show.rating}
+                  {show.year} • {show.type === 'tv' ? show.seasons : show.duration} • ★ {formatShowRating(show)}
                 </span>
                 {embedUnavailable && (
                   <div className="video-fallback-actions">

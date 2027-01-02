@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import ShowCard from './ShowCard';
+import { fetchPersonImage } from '../utils/tvmaze';
 import '../App.css';
 
 function getInitials(name) {
@@ -17,6 +18,56 @@ const AVATAR_GRADIENTS = [
   'linear-gradient(135deg, #1d2b3a 0%, #121722 100%)',
   'linear-gradient(135deg, #2e2438 0%, #17131e 100%)'
 ];
+
+function CastMemberCard({ member, index }) {
+  const [imgUrl, setImgUrl] = useState(member.image || '');
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    if (member.image) {
+      setImgUrl(member.image);
+      setImgFailed(false);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    setImgUrl('');
+    setImgFailed(false);
+
+    fetchPersonImage(member.name, controller.signal)
+      .then((url) => {
+        if (url) setImgUrl(url);
+      })
+      .catch(() => {});
+
+    return () => controller.abort();
+  }, [member.name, member.image]);
+
+  return (
+    <div className="cast-card">
+      {imgUrl && !imgFailed ? (
+        <img
+          src={imgUrl}
+          alt={member.name}
+          className="cast-avatar-img"
+          loading="lazy"
+          onError={() => setImgFailed(true)}
+        />
+      ) : (
+        <div
+          className="cast-avatar"
+          style={{ background: AVATAR_GRADIENTS[index % AVATAR_GRADIENTS.length] }}
+        >
+          <span>{getInitials(member.name)}</span>
+        </div>
+      )}
+      <div className="cast-info">
+        <div className="cast-name">{member.name}</div>
+        <div className="cast-role">{member.role}</div>
+      </div>
+    </div>
+  );
+}
 
 function MovieDetails({
   show,
@@ -226,18 +277,7 @@ function MovieDetails({
                   <h3 className="details-subhead">Top Cast</h3>
                   <div className="cast-strip-grid">
                     {castList.map((member, index) => (
-                      <div key={member.name} className="cast-card">
-                        <div
-                          className="cast-avatar"
-                          style={{ background: AVATAR_GRADIENTS[index % AVATAR_GRADIENTS.length] }}
-                        >
-                          <span>{getInitials(member.name)}</span>
-                        </div>
-                        <div className="cast-info">
-                          <div className="cast-name">{member.name}</div>
-                          <div className="cast-role">{member.role}</div>
-                        </div>
-                      </div>
+                      <CastMemberCard key={member.name} member={member} index={index} />
                     ))}
                   </div>
                 </div>
@@ -248,18 +288,7 @@ function MovieDetails({
           {activeTab === 'cast' && (
             <div className="cast-strip-grid cast-strip-grid--full">
               {castList.map((member, index) => (
-                <div key={member.name} className="cast-card">
-                  <div
-                    className="cast-avatar"
-                    style={{ background: AVATAR_GRADIENTS[index % AVATAR_GRADIENTS.length] }}
-                  >
-                    <span>{getInitials(member.name)}</span>
-                  </div>
-                  <div className="cast-info">
-                    <div className="cast-name">{member.name}</div>
-                    <div className="cast-role">{member.role}</div>
-                  </div>
-                </div>
+                <CastMemberCard key={member.name} member={member} index={index} />
               ))}
             </div>
           )}
